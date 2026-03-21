@@ -74,7 +74,7 @@ const ShoeFormModal = ({ isOpen, onClose, onSubmit, brands, shoeTypes, editingSh
               <select {...register('brand', { required: true })} className="input-field mt-1">
                 <option value="">Select Brand</option>
                 {brands.map(b => (
-                  <option key={b._id} value={b._id}>{b.name}</option>
+                  <option key={b.id || b._id} value={b.id || b._id}>{b.name}</option>
                 ))}
               </select>
             </div>
@@ -83,7 +83,7 @@ const ShoeFormModal = ({ isOpen, onClose, onSubmit, brands, shoeTypes, editingSh
               <select {...register('shoeType', { required: true })} className="input-field mt-1">
                 <option value="">Select Type</option>
                 {shoeTypes.map(t => (
-                  <option key={t._id} value={t._id}>{t.name}</option>
+                  <option key={t.id || t._id} value={t.id || t._id}>{t.name}</option>
                 ))}
               </select>
             </div>
@@ -224,16 +224,25 @@ const Inventory = () => {
 
   const fetchData = async () => {
     try {
-      const [shoesRes, brandsRes, typesRes] = await Promise.all([
-        shoeAPI.getAll({ brand: selectedBrand, search }),
-        brandAPI.getAll(),
-        shoeAPI.getTypes()
-      ]);
-      setShoes(shoesRes.data.shoes || []);
-      setBrands(Array.isArray(brandsRes.data) ? brandsRes.data : []);
-      setShoeTypes(Array.isArray(typesRes.data) ? typesRes.data : []);
-    } catch (error) {
-      console.error('Error fetching data:', error);
+      let fetchedBrands = [];
+      try {
+        const brandsRes = await brandAPI.getAll();
+        fetchedBrands = Array.isArray(brandsRes.data) ? brandsRes.data : (brandsRes.data?.brands || []);
+      } catch (e) { console.error('Brands failed:', e); }
+
+      let fetchedTypes = [];
+      try {
+        const typesRes = await shoeAPI.getTypes();
+        fetchedTypes = Array.isArray(typesRes.data) ? typesRes.data : (typesRes.data?.types || []);
+      } catch (e) { console.error('Types failed:', e); }
+
+      try {
+        const shoesRes = await shoeAPI.getAll({ brand: selectedBrand, search });
+        setShoes(shoesRes.data?.shoes || []);
+      } catch (e) { console.error('Shoes failed:', e); }
+
+      setBrands(fetchedBrands);
+      setShoeTypes(fetchedTypes);
     } finally {
       setLoading(false);
     }
@@ -315,7 +324,7 @@ const Inventory = () => {
             className="w-full md:w-64 py-3 px-4 bg-gray-50 border-transparent rounded-lg focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all outline-none"
           >
             <option value="">All Brands</option>
-            {brands.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}
+            {brands.map(b => <option key={b.id || b._id} value={b.id || b._id}>{b.name}</option>)}
           </select>
         </div>
 

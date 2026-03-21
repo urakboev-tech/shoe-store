@@ -49,18 +49,18 @@ export const authAPI = {
 
 // Brand APIs
 export const brandAPI = {
-  getAll: () => api.get('/brands'),
+  getAll: () => api.get('/brands/'),
   getById: (id) => api.get(`/brands/${id}`),
-  create: (data) => api.post('/brands', data),
+  create: (data) => api.post('/brands/', data),
   update: (id, data) => api.put(`/brands/${id}`, data),
   delete: (id) => api.delete(`/brands/${id}`),
 };
 
 // Shoe APIs
 export const shoeAPI = {
-  getAll: (params) => api.get('/shoes', { params }),
+  getAll: (params) => api.get('/shoes/', { params }),
   getById: (id) => api.get(`/shoes/${id}`),
-  create: (formData) => api.post('/shoes', formData, {
+  create: (formData) => api.post('/shoes/', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   }),
   update: (id, formData) => api.put(`/shoes/${id}`, formData, {
