@@ -32,8 +32,9 @@ async def create_brand(
     result = await db["brands"].insert_one(new_brand)
     created_brand = await db["brands"].find_one({"_id": result.inserted_id})
     
-    created_brand["createdBy"] = str(created_brand["createdBy"])
-    return BrandResponse(**{**created_brand, "_id": str(created_brand["_id"])})
+    created_brand["_id"] = str(created_brand["_id"])
+    created_brand["createdBy"] = str(created_brand.get("createdBy", ""))
+    return BrandResponse(**created_brand)
 
 @router.get("/", response_model=List[BrandResponse])
 async def get_brands(current_user: UserResponse = Depends(get_current_user)) -> Any:
@@ -103,9 +104,14 @@ async def create_shoe_type(
     result = await db["shoetypes"].insert_one(new_type)
     created_type = await db["shoetypes"].find_one({"_id": result.inserted_id})
     
-    created_type["createdBy"] = str(created_type["createdBy"])
-    created_type["brandId"] = str(created_type["brandId"])
-    return ShoeTypeResponse(**{**created_type, "_id": str(created_type["_id"])})
+    created_type["_id"] = str(created_type["_id"])
+    created_type["brandId"] = str(created_type.get("brandId", ""))
+    created_type["createdBy"] = str(created_type.get("createdBy", ""))
+    created_type.setdefault("createdAt", datetime.utcnow())
+    created_type.setdefault("updatedAt", datetime.utcnow())
+    created_type.setdefault("genderCategory", "Unisex")
+    
+    return ShoeTypeResponse(**created_type)
 
 @router.get("/types/", response_model=List[ShoeTypeResponse])
 async def get_shoe_types(
