@@ -230,8 +230,8 @@ const Inventory = () => {
         shoeAPI.getTypes()
       ]);
       setShoes(shoesRes.data.shoes || []);
-      setBrands(brandsRes.data.brands || []);
-      setShoeTypes(typesRes.data.types || []);
+      setBrands(Array.isArray(brandsRes.data) ? brandsRes.data : []);
+      setShoeTypes(Array.isArray(typesRes.data) ? typesRes.data : []);
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
