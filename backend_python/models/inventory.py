@@ -95,3 +95,33 @@ class ShoeResponse(ShoeBase):
     class Config:
         populate_by_name = True
         json_encoders = {ObjectId: str}
+
+# --- New Arrival Models ---
+class NewArrivalBase(BaseModel):
+    name: str = Field(..., min_length=2)
+    brandId: PyObjectId
+    typeId: PyObjectId
+    size: str
+    color: str
+    expectedQuantity: int = Field(ge=1)
+    sellingPrice: float = Field(gt=0)
+    expectedDate: datetime
+    images: List[str] = []
+    status: str = Field(default="pending", pattern="^(pending|arrived)$")
+    convertedToShoe: bool = False
+
+class NewArrivalCreate(NewArrivalBase):
+    pass
+
+class NewArrivalResponse(NewArrivalBase):
+    id: str = Field(alias="_id")
+    createdBy: str
+    createdAt: datetime
+    updatedAt: datetime
+    
+    brand: Optional[Any] = None
+    shoeType: Optional[Any] = None
+
+    class Config:
+        populate_by_name = True
+        json_encoders = {ObjectId: str}

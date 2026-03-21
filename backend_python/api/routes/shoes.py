@@ -4,7 +4,10 @@ from datetime import datetime
 from bson import ObjectId
 
 from core.database import get_database
-from models.inventory import ShoeCreate, ShoeUpdate, ShoeResponse
+from models.inventory import (
+    ShoeCreate, ShoeUpdate, ShoeResponse, 
+    NewArrivalCreate, NewArrivalResponse, ShoeVariant
+)
 from models.user import UserResponse
 from api.deps import get_current_user, get_current_owner
 
@@ -146,3 +149,140 @@ async def get_shoes(
         "currentPage": page,
         "totalCount": total
     }
+
+# --- NEW ARRIVALS ENDPOINTS ---
+
+@router.get("/arrivals/all", response_model=Any)
+async def get_arrivals(current_user: UserResponse = Depends(get_current_user)) -> Any:
+    db = get_database()
+    pipeline = [
+        {"$sort": {"createdAt": -1}},
+        {
+            "$lookup": {
+                "from": "brands",
+                "localField": "brandId",
+                "foreignField": "_id",
+                "as": "brand"
+            }
+        },
+        {
+            "$lookup": {
+                "from": "shoetypes",
+                "localField": "typeId",
+                "foreignField": "_id",
+                "as": "shoeType"
+            }
+        },
+        {"$unwind": {"path": "$brand", "preserveNullAndEmptyArrays": True}},
+        {"$unwind": {"path": "$shoeType", "preserveNullAndEmptyArrays": True}}
+    ]
+
+    cursor = db["newarrivals"].aggregate(pipeline)
+    arrivals = await cursor.to_list(length=1000)
+    
+    formatted_arrivals = []
+    for d in arrivals:
+        d["_id"] = str(d["_id"])
+        d["brandId"] = str(d["brandId"])
+        d["typeId"] = str(d["typeId"])
+        d["createdBy"] = str(d.get("createdBy", ""))
+        
+        if "brand" in d and d["brand"]:
+            d["brand"]["_id"] = str(d["brand"]["_id"])
+            d["brand"]["createdBy"] = str(d["brand"].get("createdBy", ""))
+        else:
+            d["brand"] = None
+            
+        if "shoeType" in d and d["shoeType"]:
+            d["shoeType"]["_id"] = str(d["shoeType"]["_id"])
+            d["shoeType"]["brandId"] = str(d["shoeType"]["brandId"])
+            d["shoeType"]["createdBy"] = str(d["shoeType"].get("createdBy", ""))
+        else:
+            d["shoeType"] = None
+
+        formatted_arrivals.append(d)
+        
+    return {"arrivals": formatted_arrivals}
+
+@router.post("/arrivals", response_model=NewArrivalResponse)
+async def create_arrival(
+    arrival_in: NewArrivalCreate,
+    current_user: UserResponse = Depends(get_current_owner)
+) -> Any:
+    db = get_database()
+    
+    # Validate Brand and Type
+    if not ObjectId.is_valid(arrival_in.brandId) or not ObjectId.is_valid(arrival_in.typeId):
+        raise HTTPException(status_code=400, detail="Invalid Brand or Type ID")
+        
+    brand = await db["brands"].find_one({"_id": ObjectId(arrival_in.brandId)})
+    shoe_type = await db["shoetypes"].find_one({"_id": ObjectId(arrival_in.typeId)})
+    
+    if not brand or not shoe_type:
+        raise HTTPException(status_code=404, detail="Brand or Shoe Type not found")
+        
+    new_arrival = arrival_in.dict()
+    new_arrival["brandId"] = ObjectId(arrival_in.brandId)
+    new_arrival["typeId"] = ObjectId(arrival_in.typeId)
+    new_arrival["createdBy"] = ObjectId(current_user.id)
+    new_arrival["createdAt"] = datetime.utcnow()
+    new_arrival["updatedAt"] = datetime.utcnow()
+    
+    result = await db["newarrivals"].insert_one(new_arrival)
+    created_arrival = await db["newarrivals"].find_one({"_id": result.inserted_id})
+    
+    created_arrival["_id"] = str(created_arrival["_id"])
+    created_arrival["brandId"] = str(created_arrival["brandId"])
+    created_arrival["typeId"] = str(created_arrival["typeId"])
+    created_arrival["createdBy"] = str(created_arrival["createdBy"])
+    
+    return NewArrivalResponse(**created_arrival)
+
+@router.post("/arrivals/{arrival_id}/convert", response_model=Any)
+async def convert_arrival(
+    arrival_id: str,
+    current_user: UserResponse = Depends(get_current_owner)
+) -> Any:
+    db = get_database()
+    if not ObjectId.is_valid(arrival_id):
+        raise HTTPException(status_code=400, detail="Invalid Arrival ID")
+        
+    arrival = await db["newarrivals"].find_one({"_id": ObjectId(arrival_id)})
+    if not arrival:
+        raise HTTPException(status_code=404, detail="Arrival not found")
+        
+    if arrival.get("convertedToShoe"):
+        raise HTTPException(status_code=400, detail="Already converted to shoe inventory")
+        
+    # Create the shoe from arrival data
+    sku = f"ARR-{arrival_id[-6:].upper()}"
+    variant = ShoeVariant(
+        size=arrival["size"],
+        color=arrival["color"],
+        quantity=arrival["expectedQuantity"],
+        sku=sku
+    )
+    
+    new_shoe = {
+        "name": arrival["name"],
+        "brandId": arrival["brandId"],
+        "typeId": arrival["typeId"],
+        "material": "Standard",
+        "mrp": arrival["sellingPrice"],
+        "sellingPrice": arrival["sellingPrice"],
+        "variants": [variant.dict()],
+        "images": arrival.get("images", []),
+        "createdBy": ObjectId(current_user.id),
+        "createdAt": datetime.utcnow(),
+        "updatedAt": datetime.utcnow()
+    }
+    
+    await db["shoes"].insert_one(new_shoe)
+    
+    # Update arrival status
+    await db["newarrivals"].update_one(
+        {"_id": ObjectId(arrival_id)},
+        {"$set": {"status": "arrived", "convertedToShoe": True, "updatedAt": datetime.utcnow()}}
+    )
+    
+    return {"message": "Successfully converted to inventory"}

@@ -60,12 +60,8 @@ export const brandAPI = {
 export const shoeAPI = {
   getAll: (params) => api.get('/shoes/', { params }),
   getById: (id) => api.get(`/shoes/${id}`),
-  create: (formData) => api.post('/shoes/', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  }),
-  update: (id, formData) => api.put(`/shoes/${id}`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  }),
+  create: (formData) => api.post('/shoes/', formData),
+  update: (id, formData) => api.put(`/shoes/${id}`, formData),
   updateQuantity: (id, data) => api.patch(`/shoes/${id}/quantity`, data),
   delete: (id) => api.delete(`/shoes/${id}`),
   getLowStock: () => api.get('/shoes/low-stock'),
@@ -76,9 +72,7 @@ export const shoeAPI = {
   
   // New Arrivals
   getArrivals: () => api.get('/shoes/arrivals/all'),
-  createArrival: (formData) => api.post('/shoes/arrivals', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  }),
+  createArrival: (data) => api.post('/shoes/arrivals', data),
   convertArrival: (id) => api.post(`/shoes/arrivals/${id}/convert`),
 };
 
