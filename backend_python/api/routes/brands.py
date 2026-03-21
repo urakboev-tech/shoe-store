@@ -41,7 +41,14 @@ async def get_brands(current_user: UserResponse = Depends(get_current_user)) -> 
     cursor = db["brands"].find({}).sort("name", 1)
     brands = await cursor.to_list(length=1000)
     
-    return [BrandResponse(**{**item, "_id": str(item["_id"]), "createdBy": str(item["createdBy"])}) for item in brands]
+    results = []
+    for item in brands:
+        item["_id"] = str(item["_id"])
+        item["createdBy"] = str(item.get("createdBy", ""))
+        item.setdefault("createdAt", datetime.utcnow())
+        item.setdefault("updatedAt", datetime.utcnow())
+        results.append(BrandResponse(**item))
+    return results
 
 @router.put("/{brand_id}", response_model=BrandResponse)
 async def update_brand(
@@ -112,16 +119,17 @@ async def get_shoe_types(
             raise HTTPException(status_code=400, detail="Invalid Brand ID")
         query["brandId"] = ObjectId(brandId)
         
-    # Standard DB query, aggregation will be applied in frontend for exact details
     cursor = db["shoetypes"].find(query).sort("name", 1)
     types = await cursor.to_list(length=1000)
     
     results = []
     for item in types:
-        # manual populate brand mapping simple implementation
         item["_id"] = str(item["_id"])
-        item["brandId"] = str(item["brandId"])
-        item["createdBy"] = str(item["createdBy"])
+        item["brandId"] = str(item.get("brandId", ""))
+        item["createdBy"] = str(item.get("createdBy", ""))
+        item.setdefault("createdAt", datetime.utcnow())
+        item.setdefault("updatedAt", datetime.utcnow())
+        item.setdefault("genderCategory", "Unisex")
         results.append(ShoeTypeResponse(**item))
         
     return results

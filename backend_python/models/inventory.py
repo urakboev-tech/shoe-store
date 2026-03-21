@@ -32,7 +32,7 @@ class ShoeTypeBase(BaseModel):
     name: str = Field(..., min_length=2)
     brandId: PyObjectId
     description: Optional[str] = None
-    genderCategory: str = Field(pattern="^(Men|Women|Unisex|Kids)$")
+    genderCategory: str = Field(default="Unisex", pattern="^(Men|Women|Unisex|Kids)$")
 
 class ShoeTypeCreate(ShoeTypeBase):
     pass
