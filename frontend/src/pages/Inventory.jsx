@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { shoeAPI, brandAPI } from '../utils/api';
-import { FaPlus, FaEdit, FaTrash, FaSearch, FaBox } from 'react-icons/fa';
+import { FaPlus, FaEdit, FaTrash, FaSearch, FaBox, FaCog } from 'react-icons/fa';
 import { useForm } from 'react-hook-form';
 
 const ShoeFormModal = ({ isOpen, onClose, onSubmit, brands, shoeTypes, editingShoe }) => {
@@ -142,6 +142,70 @@ const ShoeFormModal = ({ isOpen, onClose, onSubmit, brands, shoeTypes, editingSh
   );
 };
 
+const ManageModal = ({ isOpen, onClose, brands, onAdded }) => {
+  const { register: registerBrand, handleSubmit: handleBrandSubmit, reset: resetBrand } = useForm();
+  const { register: registerType, handleSubmit: handleTypeSubmit, reset: resetType } = useForm();
+
+  if (!isOpen) return null;
+
+  const onAddBrand = async (data) => {
+    try {
+      await brandAPI.create({ name: data.name, description: data.description, logo: '' });
+      resetBrand();
+      onAdded();
+      alert("Brand added successfully!");
+    } catch (e) {
+      alert("Error adding brand: " + (e.response?.data?.detail || e.message));
+    }
+  };
+
+  const onAddType = async (data) => {
+    try {
+      if (!data.brandId) return alert("Select a brand first");
+      await shoeAPI.createType({ name: data.name, brandId: data.brandId });
+      resetType();
+      onAdded();
+      alert("Type added successfully!");
+    } catch (e) {
+      alert("Error adding type: " + (e.response?.data?.detail || e.message));
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+      <div className="bg-white rounded-lg p-6 w-full max-w-lg mt-10 mb-10">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold">Manage Brands & Types</h2>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+        </div>
+        
+        <div className="space-y-8">
+          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <h3 className="font-semibold text-lg mb-3">Add New Brand</h3>
+            <form onSubmit={handleBrandSubmit(onAddBrand)} className="flex flex-col gap-3">
+              <input {...registerBrand('name', { required: true })} placeholder="Brand Name" className="input-field" />
+              <input {...registerBrand('description')} placeholder="Description (optional)" className="input-field" />
+              <button type="submit" className="btn-primary w-full">Create Brand</button>
+            </form>
+          </div>
+
+          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <h3 className="font-semibold text-lg mb-3">Add Shoe Type</h3>
+            <form onSubmit={handleTypeSubmit(onAddType)} className="flex flex-col gap-3">
+              <select {...registerType('brandId', { required: true })} className="input-field">
+                <option value="">Select Parent Brand</option>
+                {brands.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}
+              </select>
+              <input {...registerType('name', { required: true })} placeholder="Type Name (e.g. Sneakers, Boots)" className="input-field" />
+              <button type="submit" className="btn-primary w-full">Create Shoe Type</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const Inventory = () => {
   const [shoes, setShoes] = useState([]);
   const [brands, setBrands] = useState([]);
@@ -151,6 +215,7 @@ const Inventory = () => {
   const [selectedBrand, setSelectedBrand] = useState('');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isManageOpen, setIsManageOpen] = useState(false);
   const [editingShoe, setEditingShoe] = useState(null);
 
   useEffect(() => {
@@ -216,12 +281,20 @@ const Inventory = () => {
     <div className="space-y-6 fade-in pb-10">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-3xl font-bold text-gray-800 tracking-tight">Inventory</h1>
-        <button
-          onClick={() => handleOpenModal()}
-          className="btn-primary flex items-center gap-2 shadow-lg hover:shadow-xl transition-all"
-        >
-          <FaPlus /> Add Shoe
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => setIsManageOpen(true)}
+            className="btn-secondary flex items-center gap-2 shadow-sm hover:shadow-md transition-all"
+          >
+            <FaCog /> Brands & Types
+          </button>
+          <button
+            onClick={() => handleOpenModal()}
+            className="btn-primary flex items-center gap-2 shadow-lg hover:shadow-xl transition-all"
+          >
+            <FaPlus /> Add Shoe
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
@@ -305,6 +378,13 @@ const Inventory = () => {
         brands={brands}
         shoeTypes={shoeTypes}
         editingShoe={editingShoe}
+      />
+      
+      <ManageModal
+        isOpen={isManageOpen}
+        onClose={() => setIsManageOpen(false)}
+        brands={brands}
+        onAdded={fetchData}
       />
     </div>
   );
