@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import random
 from bson import ObjectId
 
-MONGODB_URI = "mongodb://127.0.0.1:27017/shoe-store-pos"
+MONGODB_URI = "mongodb+srv://admin:Mongo728867@shoe-store-cluster.cv5yoz8.mongodb.net/shoe-store-pos?retryWrites=true&w=majority&appName=shoe-store-cluster"
 client = AsyncIOMotorClient(MONGODB_URI)
 db = client["shoe-store-pos"]
 

@@ -4,11 +4,17 @@ from passlib.context import CryptContext
 from datetime import datetime
 
 # DB Connection directly
-MONGODB_URI = "mongodb://127.0.0.1:27017/shoe-store-pos"
+MONGODB_URI = "mongodb+srv://admin:Mongo728867@shoe-store-cluster.cv5yoz8.mongodb.net/shoe-store-pos?retryWrites=true&w=majority&appName=shoe-store-cluster"
 client = AsyncIOMotorClient(MONGODB_URI)
 db = client["shoe-store-pos"]
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+import bcrypt
+from datetime import datetime
+
+# DB Connection directly
+MONGODB_URI = "mongodb+srv://admin:Mongo728867@shoe-store-cluster.cv5yoz8.mongodb.net/shoe-store-pos?retryWrites=true&w=majority&appName=shoe-store-cluster"
+client = AsyncIOMotorClient(MONGODB_URI)
+db = client["shoe-store-pos"]
 
 async def seed_data():
     print("Seeding database with Demo Users...")
@@ -19,8 +25,9 @@ async def seed_data():
         print("Owner already exists. Dropping users collection to start fresh...")
         await db["users"].drop()
         
-    owner_pwd = pwd_context.hash("Owner@123")
-    staff_pwd = pwd_context.hash("Staff@123")
+    # Hashing with bcrypt directly to avoid passlib bugs
+    owner_pwd = bcrypt.hashpw("Owner@123".encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    staff_pwd = bcrypt.hashpw("Staff@123".encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
     
     users = [
         {
