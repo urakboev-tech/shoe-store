@@ -71,8 +71,8 @@ export const shoeAPI = {
   getLowStock: () => api.get('/shoes/low-stock'),
   
   // Shoe Types
-  getTypes: (params) => api.get('/brands/types', { params }),
-  createType: (data) => api.post('/brands/types', data),
+  getTypes: (params) => api.get('/brands/types/', { params }),
+  createType: (data) => api.post('/brands/types/', data),
   
   // New Arrivals
   getArrivals: () => api.get('/shoes/arrivals/all'),

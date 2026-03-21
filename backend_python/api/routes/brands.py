@@ -80,7 +80,7 @@ async def update_brand(
 
 # --- SHOE TYPE ROUTES ---
 
-@router.post("/types", response_model=ShoeTypeResponse)
+@router.post("/types/", response_model=ShoeTypeResponse)
 async def create_shoe_type(
     type_in: ShoeTypeCreate,
     current_user: UserResponse = Depends(get_current_owner)
@@ -107,7 +107,7 @@ async def create_shoe_type(
     created_type["brandId"] = str(created_type["brandId"])
     return ShoeTypeResponse(**{**created_type, "_id": str(created_type["_id"])})
 
-@router.get("/types", response_model=List[ShoeTypeResponse])
+@router.get("/types/", response_model=List[ShoeTypeResponse])
 async def get_shoe_types(
     brandId: str = None,
     current_user: UserResponse = Depends(get_current_user)
