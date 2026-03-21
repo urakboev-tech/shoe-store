@@ -7,6 +7,7 @@ import POS from './pages/POS';
 import Customers from './pages/Customers';
 import Reports from './pages/Reports';
 import NewArrivals from './pages/NewArrivals';
+import LandingPage from './pages/LandingPage';
 import Layout from './components/common/Layout';
 
 const PrivateRoute = ({ children }) => {
@@ -29,9 +30,9 @@ const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/login" element={!user ? <Login /> : <Navigate to="/dashboard" />} />
+      <Route path="/" element={<LandingPage />} />
       
       <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
-        <Route index element={<Navigate to="/dashboard" />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="pos" element={<POS />} />
@@ -40,7 +41,7 @@ const AppRoutes = () => {
         <Route path="reports" element={<Reports />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/dashboard" />} />
+      <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   );
 };
